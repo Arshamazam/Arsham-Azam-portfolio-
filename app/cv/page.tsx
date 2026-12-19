@@ -6,10 +6,12 @@ import {
   Award,
   BookOpen,
   Briefcase,
+  Droplets,
   FlaskConical,
   FolderKanban,
   Globe,
   GraduationCap,
+  Landmark,
   Languages,
   Mail,
   MapPin,
@@ -76,14 +78,31 @@ const categoryColor: Record<ProjectCategory, string> = {
   "Client Work": "#7c3aed",
 };
 
+const categoryIcon: Record<ProjectCategory, LucideIcon> = {
+  "AI/Research": FlaskConical,
+  "Government Systems": Landmark,
+  "Client Work": Briefcase,
+};
+
+// Same keys as components/sections/ImpactStrip.tsx, so the printed CV echoes the site.
+const highlightIcons: Record<string, LucideIcon> = {
+  publication: BookOpen,
+  villages: Droplets,
+  grant: Award,
+  experience: Briefcase,
+};
+
 // Print rules for this page only: A4, full-bleed header on page 1, and a sidebar
-// tint that continues down every printed page (painted on the page canvas).
+// tint (plus a faint dot texture echoing the header) that continues down every
+// printed page (painted on the page canvas).
 const printCss = `
 @page { size: A4; margin: 10mm 0 13mm 0; }
 @page :first { margin-top: 0; }
 @media print {
   html {
-    background: linear-gradient(to right, #eef3fd 0, #eef3fd ${SIDEBAR}, #ffffff ${SIDEBAR}) !important;
+    background:
+      radial-gradient(rgb(37 99 235 / 0.05) 1px, transparent 1.2px) 0 0/10px 10px,
+      linear-gradient(to right, #eef3fd 0, #eef3fd ${SIDEBAR}, #ffffff ${SIDEBAR}) !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -222,15 +241,23 @@ export default async function CvPage() {
           </div>
 
           <dl className="relative mt-6 grid grid-cols-4 gap-2">
-            {highlights.map((h) => (
-              <div
-                key={h.label}
-                className="flex flex-col-reverse rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15"
-              >
-                <dt className="mt-0.5 text-[8.5px] leading-tight text-[#c7dbff]">{h.label}</dt>
-                <dd className="font-display text-[17px] leading-none font-extrabold">{h.value}</dd>
-              </div>
-            ))}
+            {highlights.map((h) => {
+              const Icon = highlightIcons[h.icon];
+              return (
+                <div
+                  key={h.label}
+                  className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15"
+                >
+                  <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-white/15 ring-1 ring-white/20">
+                    <Icon className="size-3.5" aria-hidden />
+                  </span>
+                  <div className="flex min-w-0 flex-col-reverse">
+                    <dt className="mt-0.5 text-[8.5px] leading-tight text-[#c7dbff]">{h.label}</dt>
+                    <dd className="font-display text-[17px] leading-none font-extrabold">{h.value}</dd>
+                  </div>
+                </div>
+              );
+            })}
           </dl>
         </header>
 
@@ -465,7 +492,9 @@ export default async function CvPage() {
               Selected projects
             </MainHeading>
             <div className="grid grid-cols-2 gap-2">
-              {projects.map((p) => (
+              {projects.map((p) => {
+                const CategoryIcon = categoryIcon[p.category];
+                return (
                 <article
                   key={p.title}
                   className="rounded-lg border border-[#e2e8f0] bg-white p-2.5 break-inside-avoid"
@@ -474,7 +503,7 @@ export default async function CvPage() {
                     className="flex items-center gap-1.5 text-[8px] font-bold tracking-wide uppercase"
                     style={{ color: categoryColor[p.category] }}
                   >
-                    <span aria-hidden className="size-1.5 rounded-full" style={{ background: categoryColor[p.category] }} />
+                    <CategoryIcon className="size-2.5" aria-hidden />
                     {p.category}
                   </p>
                   <h3 className="mt-0.5 font-display text-[10.5px] leading-snug font-extrabold text-[#0b1736]">
@@ -487,10 +516,29 @@ export default async function CvPage() {
                   )}
                   <p className="mt-0.5 text-[9px] leading-snug text-[#475569]">{p.description}</p>
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
+
+        {/* ── Closing band ── bookends the header gradient, and closes out the
+            last page instead of leaving it trailing into blank space. */}
+        <footer className="relative overflow-hidden bg-[linear-gradient(120deg,#0b1736_0%,#132f74_55%,#2563eb_100%)] px-[9mm] py-[7mm] text-center text-white break-inside-avoid">
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.16)_1px,transparent_1.2px)] [background-size:9px_9px]"
+          />
+          <div className="relative">
+            <p className="font-mono text-[9px] tracking-[0.3em] text-[#93c5fd] uppercase">Let&rsquo;s work together</p>
+            <p className="mt-1.5 font-display text-[13px] font-extrabold">
+              Open to PhD positions, research collaborations &amp; AI engineering roles
+            </p>
+            <p className="mt-1.5 text-[9.5px] text-[#c7dbff]">
+              {person.email} &middot; {pretty(site.url)}
+            </p>
+          </div>
+        </footer>
       </article>
     </main>
   );
